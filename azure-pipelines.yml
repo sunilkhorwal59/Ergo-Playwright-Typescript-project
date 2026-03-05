@@ -1,0 +1,135 @@
+# ============================================
+# Azure DevOps Pipeline — Playwright E2E Tests
+# ============================================
+# Triggers on push/PR to main and develop.
+# Runs on Ubuntu agent with Node.js LTS.
+# Publishes HTML report + JUnit results.
+#
+# Set the ENV pipeline variable to switch environments:
+#   dev | test
+# ============================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+parameters:
+  - name: environment
+    displayName: 'Target Environment'
+    type: string
+    default: 'dev'
+    values:
+      - dev
+      - test
+
+variables:
+  - name: CI
+    value: 'true'
+  - name: NODE_VERSION
+    value: '20.x'
+  - name: ENV
+    value: ${{ parameters.environment }}
+
+stages:
+  # ── Stage 1: Install & Cache ─────────────────────────────
+  - stage: Setup
+    displayName: 'Install Dependencies'
+    jobs:
+      - job: Install
+        displayName: 'npm install + Playwright browsers'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(NODE_VERSION)'
+            inputs:
+              versionSpec: '$(NODE_VERSION)'
+
+          # Cache node_modules for faster builds
+          - task: Cache@2
+            displayName: 'Cache node_modules'
+            inputs:
+              key: 'npm | "$(Agent.OS)" | package-lock.json'
+              path: 'node_modules'
+              restoreKeys: |
+                npm | "$(Agent.OS)"
+
+          - script: npm ci
+            displayName: 'Install npm dependencies'
+
+          - script: npx playwright install --with-deps chromium
+            displayName: 'Install Playwright Chromium + OS deps'
+
+  # ── Stage 2: Run Tests ───────────────────────────────────
+  - stage: Test
+    displayName: 'Run Playwright Tests'
+    dependsOn: Setup
+    jobs:
+      - job: E2E
+        displayName: 'E2E Tests — Chromium'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(NODE_VERSION)'
+            inputs:
+              versionSpec: '$(NODE_VERSION)'
+
+          # Restore cached node_modules
+          - task: Cache@2
+            displayName: 'Restore node_modules cache'
+            inputs:
+              key: 'npm | "$(Agent.OS)" | package-lock.json'
+              path: 'node_modules'
+              restoreKeys: |
+                npm | "$(Agent.OS)"
+
+          - script: npm ci
+            displayName: 'Install npm dependencies'
+
+          - script: npx playwright install --with-deps chromium
+            displayName: 'Install Playwright Chromium + OS deps'
+
+          # Run tests against the selected environment
+          - script: |
+              echo "Running Playwright tests on ENV=$(ENV)..."
+              npx playwright test --project=chromium
+            displayName: 'Run Playwright tests ($(ENV))'
+            env:
+              CI: 'true'
+              ENV: $(ENV)
+
+          # Publish JUnit test results (shows in Tests tab)
+          - task: PublishTestResults@2
+            displayName: 'Publish JUnit test results'
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'test-results/junit-results.xml'
+              mergeTestResults: true
+              testRunTitle: 'Playwright E2E — Chromium'
+
+          # Publish HTML report as pipeline artifact
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Playwright HTML report'
+            condition: always()
+            inputs:
+              targetPath: 'playwright-report'
+              artifact: 'playwright-html-report'
+              publishLocation: 'pipeline'
+
+          # Publish test-results (screenshots, videos, traces) on failure
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish test artifacts (screenshots/videos)'
+            condition: failed()
+            inputs:
+              targetPath: 'test-results'
+              artifact: 'playwright-test-results'
+              publishLocation: 'pipeline'

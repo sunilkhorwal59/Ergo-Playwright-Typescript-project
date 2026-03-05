@@ -1,0 +1,24 @@
+{
+  "name": "playwrightprojectdemo",
+  "version": "1.0.0",
+  "description": "Playwright E2E test automation framework for ERGO Forsikring",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:dev": "cross-env ENV=dev npx playwright test",
+    "test:test": "cross-env ENV=test npx playwright test",
+    "test:headed": "npx playwright test --headed",
+    "test:chromium": "npx playwright test --project=chromium",
+    "test:ci": "cross-env CI=true npx playwright test",
+    "report": "npx playwright show-report"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.3.2",
+    "cross-env": "^10.1.0",
+    "dotenv": "^17.3.1"
+  }
+}

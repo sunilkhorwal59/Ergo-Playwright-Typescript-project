@@ -1,0 +1,13 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/dist/
+
+# Environment secrets — .env files contain credentials, never commit them
+# The .env.<env> files are committed as templates with placeholder values.
+# For real secrets on CI, use Azure DevOps pipeline variables or variable groups.

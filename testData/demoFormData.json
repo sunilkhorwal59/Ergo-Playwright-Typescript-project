@@ -1,0 +1,13 @@
+{
+  "demoRequest": {
+    "companyName": "Test Bedrift AS",
+    "organizationNumber": "123456789",
+    "yourRole": "Analyst",
+    "numberOfEmployees": "50",
+    "needsandWishes": "Vi ønsker en demo av forsikringsløsningen.",
+    "firstName": "Johan",
+    "lastName": "Hansen",
+    "email": "johan.hansen@testcompany.no",
+    "phone": "41234567"
+  }
+}
